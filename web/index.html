@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artikel-Trainer — der/die/das</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>Artikel<span>-Trainer</span></h1>
+  <nav>
+    <button class="tab active" data-tab="trainer">Training</button>
+    <button class="tab" data-tab="folders">Ordner</button>
+    <button class="tab" data-tab="stats">Statistik</button>
+    <button class="tab" data-tab="settings">Einstellungen</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ТРЕНИРОВКА -->
+  <section id="tab-trainer" class="tab-page active">
+    <div id="trainer-start" class="card center">
+      <p class="muted" id="trainer-desc">Neue Wörter auf deinem Niveau + Wiederholungen nach Intervallprinzip.</p>
+      <div id="session-summary" class="summary hidden"></div>
+      <button id="btn-start" class="primary big">Session starten</button>
+      <p class="muted small">Niveau: <b id="band-label">—</b></p>
+    </div>
+    <div id="trainer-run" class="card hidden">
+      <div class="run-head">
+        <span id="progress" class="muted">0/10</span>
+        <button id="btn-finish" class="ghost small">Beenden</button>
+      </div>
+      <div id="prompt-area"></div>
+      <div id="answer-area"></div>
+      <div id="feedback" class="hidden"></div>
+      <div class="row-end">
+        <button id="btn-star" class="ghost" title="Zu einem Ordner hinzufügen">☆ Ordner</button>
+        <button id="btn-next" class="primary hidden">Weiter →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ПАПКИ -->
+  <section id="tab-folders" class="tab-page">
+    <div class="card">
+      <h2>Meine Ordner</h2>
+      <div class="row">
+        <input id="folder-name" type="text" placeholder="Name des neuen Ordners">
+        <button id="btn-folder-create" class="primary">Anlegen</button>
+      </div>
+      <ul id="folder-list" class="folder-list"></ul>
+    </div>
+    <div id="folder-view" class="card hidden">
+      <div class="run-head">
+        <h2 id="folder-title">Ordner</h2>
+        <div>
+          <button id="btn-folder-drill" class="primary small">Ordner trainieren</button>
+          <button id="btn-folder-back" class="ghost small">← Zu den Ordnern</button>
+        </div>
+      </div>
+      <div class="row">
+        <input id="word-search" type="text" placeholder="Wort im Wortschatz suchen…">
+        <button id="btn-word-search" class="primary">Suchen</button>
+      </div>
+      <ul id="search-results" class="word-list"></ul>
+      <table id="folder-words" class="word-table">
+        <thead><tr><th>Wort</th><th>Artikel</th><th>Rang</th><th>Niveau</th><th>Regeln</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- СТАТИСТИКА -->
+  <section id="tab-stats" class="tab-page">
+    <div id="stats-cards" class="stat-cards"></div>
+    <div class="card">
+      <h2>Verwechslungsmatrix</h2>
+      <p class="muted small">Zeilen — richtiger Artikel, Spalten — gegebene Antwort.</p>
+      <div id="confusion"></div>
+    </div>
+    <div class="card">
+      <h2>Regel-Fortschritt</h2>
+      <ul id="rules-progress" class="rule-list"></ul>
+    </div>
+  </section>
+
+  <!-- НАСТРОЙКИ -->
+  <section id="tab-settings" class="tab-page">
+    <div class="card">
+      <h2>Einstellungen</h2>
+      <label>Niveau
+        <select id="set-band"></select>
+      </label>
+      <label>Session-Größe
+        <input id="set-size" type="number" min="5" max="50" value="10">
+      </label>
+      <button id="btn-save-settings" class="primary">Speichern</button>
+      <span id="settings-saved" class="muted small hidden">Gespeichert ✓</span>
+    </div>
+  </section>
+</main>
+
+<!-- модалка выбора папки -->
+<div id="modal-backdrop" class="hidden">
+  <div class="modal card">
+    <h3>«<span id="modal-word"></span>» zu einem Ordner hinzufügen</h3>
+    <ul id="modal-folders" class="folder-list"></ul>
+    <div class="row">
+      <input id="modal-new-folder" type="text" placeholder="Neuer Ordner">
+      <button id="modal-create-folder" class="primary">Anlegen und hinzufügen</button>
+    </div>
+    <button id="modal-close" class="ghost">Schließen</button>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+[
+  {"lemma": "Band", "senses": [
+    {"article": "das", "gloss_ru": "лента, плёнка", "example": "Sie band ihr Haar mit {ART} roten Band zusammen."},
+    {"article": "der", "gloss_ru": "том книги", "example": "{ART} erste Band des Romans hat 300 Seiten."},
+    {"article": "die", "gloss_ru": "музыкальная группа (разг.)", "example": "{ART} Band spielte gestern ein neues Lied."}
+  ]},
+  {"lemma": "See", "senses": [
+    {"article": "der", "gloss_ru": "озеро", "example": "Wir schwimmen gern in {ART} See."},
+    {"article": "die", "gloss_ru": "море", "example": "Das Schiff lief über {ART} See hinaus."}
+  ]}
+]

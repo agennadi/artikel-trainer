@@ -1,0 +1,265 @@
+[
+ {
+  "id": "chen",
+  "kind": "suffix",
+  "pattern": "(chen|lein)$",
+  "article": "das",
+  "confidence": "high",
+  "exceptions": [
+   "knochen",
+   "ansprechen",
+   "herrschen",
+   "pfannkuchen",
+   "apfelkuchen",
+   "rachen",
+   "käsekuchen",
+   "groschen"
+  ],
+  "explanation": "Diminutive auf -chen/-lein sind immer Neutrum: das Mädchen, das Fräulein. (Keine Diminutive: der Knochen, der Pfannkuchen, der Groschen.)"
+ },
+ {
+  "id": "ung",
+  "kind": "suffix",
+  "pattern": "ung$",
+  "article": "die",
+  "confidence": "high",
+  "exceptions": [],
+  "explanation": "Wörter auf -ung sind immer feminin: die Zeitung, die Umgebung."
+ },
+ {
+  "id": "heit",
+  "kind": "suffix",
+  "pattern": "heit$",
+  "article": "die",
+  "confidence": "high",
+  "exceptions": [],
+  "explanation": "Wörter auf -heit sind immer feminin: die Freiheit, die Gesundheit."
+ },
+ {
+  "id": "keit",
+  "kind": "suffix",
+  "pattern": "keit$",
+  "article": "die",
+  "confidence": "high",
+  "exceptions": [],
+  "explanation": "Wörter auf -keit sind immer feminin: die Möglichkeit, die Fähigkeit."
+ },
+ {
+  "id": "schaft",
+  "kind": "suffix",
+  "pattern": "schaft$",
+  "article": "die",
+  "confidence": "high",
+  "exceptions": [],
+  "explanation": "Wörter auf -schaft sind immer feminin: die Freundschaft, die Wissenschaft."
+ },
+ {
+  "id": "ion",
+  "kind": "suffix",
+  "pattern": "ion$",
+  "article": "die",
+  "confidence": "high",
+  "exceptions": [],
+  "explanation": "Wörter auf -ion sind immer feminin: die Nation, die Diskussion."
+ },
+ {
+  "id": "itat",
+  "kind": "suffix",
+  "pattern": "ität$",
+  "article": "die",
+  "confidence": "high",
+  "exceptions": [],
+  "explanation": "Wörter auf -ität sind immer feminin: die Qualität, die Identität."
+ },
+ {
+  "id": "ismus",
+  "kind": "suffix",
+  "pattern": "ismus$",
+  "article": "der",
+  "confidence": "high",
+  "exceptions": [],
+  "explanation": "Wörter auf -ismus sind immer maskulin: der Kapitalismus, der Optimismus."
+ },
+ {
+  "id": "in_fem",
+  "kind": "suffix",
+  "pattern": "in$",
+  "article": "die",
+  "confidence": "medium",
+  "exceptions": [
+   "benzin",
+   "heroin",
+   "morphin",
+   "kokain",
+   "codein",
+   "aspirin",
+   "insulin",
+   "wein",
+   "stein",
+   "termin",
+   "schein",
+   "führerschein",
+   "kamin",
+   "gin",
+   "sonnenschein",
+   "muffin",
+   "cousin",
+   "pinguin",
+   "jin",
+   "rain",
+   "verein",
+   "anschein",
+   "urin",
+   "delphin",
+   "grabstein",
+   "delfin",
+   "rotwein",
+   "rubin",
+   "edelstein",
+   "jasmin",
+   "gutschein",
+   "schrein",
+   "pin",
+   "vorschein",
+   "weißwein",
+   "ruin",
+   "mondschein",
+   "schornstein",
+   "mandarin",
+   "schuldschein",
+   "fahrschein",
+   "hain",
+   "vicodin",
+   "twain",
+   "meilenstein",
+   "refrain",
+   "zeppelin"
+  ],
+  "explanation": "Viele Wörter auf -in sind feminin (Berufe, Frauen): die Lehrerin, die Ärztin. Ausnahmen: das Benzin, das Heroin."
+ },
+ {
+  "id": "er_agent",
+  "kind": "suffix",
+  "pattern": "er$",
+  "article": "der",
+  "confidence": "medium",
+  "exceptions": [
+   "butter",
+   "mutter",
+   "schwester",
+   "mauer",
+   "tochter"
+  ],
+  "explanation": "Viele Wörter auf -er sind maskulin (Berufe, Werkzeuge): der Lehrer, der Computer. Ausnahmen: die Butter, die Mutter, die Tochter."
+ },
+ {
+  "id": "e_final",
+  "kind": "suffix",
+  "pattern": "e$",
+  "article": "die",
+  "confidence": "medium",
+  "exceptions": [
+   "käse",
+   "name",
+   "friede",
+   "glaube",
+   "ruf",
+   "buchstabe",
+   "wille",
+   "funke"
+  ],
+  "explanation": "Vielsilbige Wörter auf -e sind oft feminin: die Lampe, die Blume. Ausnahmen: der Käse, der Name, der Friede."
+ },
+ {
+  "id": "or_end",
+  "kind": "suffix",
+  "pattern": "or$",
+  "article": "der",
+  "confidence": "medium",
+  "exceptions": [
+   "tor"
+  ],
+  "explanation": "Wörter auf -or sind meist maskulin: der Motor, der Direktor. Ausnahme: das Tor."
+ },
+ {
+  "id": "ment_end",
+  "kind": "suffix",
+  "pattern": "ment$",
+  "article": "das",
+  "confidence": "medium",
+  "exceptions": [
+   "zement"
+  ],
+  "explanation": "Wörter auf -ment sind meist Neutrum: das Dokument, das Instrument. Ausnahme: der Zement."
+ },
+ {
+  "id": "ei_end",
+  "kind": "suffix",
+  "pattern": "ei$",
+  "article": "die",
+  "confidence": "medium",
+  "exceptions": [
+   "brei"
+  ],
+  "explanation": "Wörter auf -ei sind meist feminin: die Bäckerei, die Metzgerei. Ausnahme: der Brei."
+ },
+ {
+  "id": "ur_end",
+  "kind": "suffix",
+  "pattern": "ur$",
+  "article": "die",
+  "confidence": "medium",
+  "exceptions": [],
+  "explanation": "Wörter auf -ur sind meist feminin: die Natur, die Kultur."
+ },
+ {
+  "id": "ik_end",
+  "kind": "suffix",
+  "pattern": "ik$",
+  "article": "die",
+  "confidence": "medium",
+  "exceptions": [],
+  "explanation": "Wörter auf -ik (Fächernamen, Praktiken) sind meist feminin: die Mathematik, die Physik."
+ },
+ {
+  "id": "ling_end",
+  "kind": "suffix",
+  "pattern": "ling$",
+  "article": "der",
+  "confidence": "medium",
+  "exceptions": [
+   "bowling",
+   "feeling",
+   "serling",
+   "wrestling"
+  ],
+  "explanation": "Wörter auf -ling sind meist maskulin: der Frühling, der Schmetterling."
+ },
+ {
+  "id": "days",
+  "kind": "lemma_list",
+  "pattern": "(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)$",
+  "article": "der",
+  "confidence": "medium",
+  "exceptions": [],
+  "explanation": "Wochentage sind maskulin: der Montag, der Sonntag."
+ },
+ {
+  "id": "months",
+  "kind": "lemma_list",
+  "pattern": "(januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)$",
+  "article": "der",
+  "confidence": "medium",
+  "exceptions": [],
+  "explanation": "Monatsnamen sind maskulin: der Januar, der Mai."
+ },
+ {
+  "id": "seasons",
+  "kind": "lemma_list",
+  "pattern": "(frühling|sommer|herbst|winter)$",
+  "article": "der",
+  "confidence": "medium",
+  "exceptions": [],
+  "explanation": "Jahreszeiten sind maskulin: der Frühling, der Winter."
+ }
+]
