@@ -10,10 +10,28 @@ const state = {
   folders: [], openFolder: null,
 };
 
+/* Anonymous per-device identity: a random UUID kept in localStorage,
+   sent as X-User-Id on every request. No sign-up; data is per browser. */
+function userId() {
+  let id = localStorage.getItem("artikel-user-id");
+  if (!id) {
+    id = (crypto.randomUUID && crypto.randomUUID()) ||
+      "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+      });
+    localStorage.setItem("artikel-user-id", id);
+  }
+  return id;
+}
+
 async function api(path, opts = {}) {
   const res = await fetch(path, {
     method: opts.method || "GET",
-    headers: opts.body ? { "Content-Type": "application/json" } : undefined,
+    headers: {
+      "X-User-Id": userId(),
+      ...(opts.body ? { "Content-Type": "application/json" } : {}),
+    },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   const data = await res.json().catch(() => ({}));

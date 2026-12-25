@@ -13,6 +13,7 @@ import os
 import random
 import re
 import sqlite3
+import uuid
 from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, unquote
@@ -22,7 +23,6 @@ DB_PATH = os.path.join(ROOT, "data", "app.db")
 WEB_DIR = os.path.join(ROOT, "web")
 BANDS = ["A1", "A2", "B1", "B2", "C1"]
 ART3 = {"m": "der", "f": "die", "n": "das"}
-USER_ID = 1
 CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
                  ".css": "text/css; charset=utf-8", ".json": "application/json",
                  ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon"}
@@ -39,13 +39,13 @@ def get_db():
 
 
 # ---------------------------------------------------------------- user state
-def get_user_state(con):
-    st = con.execute("SELECT * FROM user_state WHERE user_id=?", (USER_ID,)).fetchone()
+def get_user_state(con, uid):
+    st = con.execute("SELECT * FROM user_state WHERE user_id=?", (uid,)).fetchone()
     if st is None:
-        con.execute("INSERT INTO user_state(user_id, band, prefs_json) VALUES(1,'B1',?)",
-                    (json.dumps({"session_size": 10, "input_mode": "auto"}),))
+        con.execute("INSERT INTO user_state(user_id, band, prefs_json) VALUES(?,'B1',?)",
+                    (uid, json.dumps({"session_size": 10, "input_mode": "auto"})))
         con.commit()
-        st = con.execute("SELECT * FROM user_state WHERE user_id=?", (USER_ID,)).fetchone()
+        st = con.execute("SELECT * FROM user_state WHERE user_id=?", (uid,)).fetchone()
     return st
 
 
@@ -79,14 +79,14 @@ ERROR_FOLDER = "Fehler"
 INTERVALS = [2, 4, 8, 16]  # sessions between repetition checks after redemption
 
 
-def ensure_error_folder(con):
+def ensure_error_folder(con, uid):
     """System folder for wrong answers; created lazily if missing."""
     row = con.execute("SELECT id FROM folders WHERE user_id=? AND name=?",
-                      (USER_ID, ERROR_FOLDER)).fetchone()
+                      (uid, ERROR_FOLDER)).fetchone()
     if row:
         return row["id"]
     return con.execute("INSERT INTO folders(user_id, name, system) VALUES(?,?,1)",
-                       (USER_ID, ERROR_FOLDER)).lastrowid
+                       (uid, ERROR_FOLDER)).lastrowid
 
 
 def norm_article(given):
@@ -130,13 +130,13 @@ def sm2_update(q, reps, ease, state):
     return reps, ease, interval, due, json.dumps(state)
 
 
-def touch_card(con, word_id, correct):
-    c = con.execute("SELECT * FROM cards WHERE user_id=? AND word_id=?", (USER_ID, word_id)).fetchone()
+def touch_card(con, word_id, correct, uid):
+    c = con.execute("SELECT * FROM cards WHERE user_id=? AND word_id=?", (uid, word_id)).fetchone()
     if c is None:
         reps, ease, interval, due, state_json = sm2_update(5 if correct else 1, 0, 2.5, {})
         con.execute("""INSERT INTO cards(user_id, word_id, srs_state_json, due, reps, lapses, ease, last_answer)
                        VALUES(?,?,?,?,?,?,?,?)""",
-                    (USER_ID, word_id, state_json, due, reps, 0 if correct else 1, ease, now_iso()))
+                    (uid, word_id, state_json, due, reps, 0 if correct else 1, ease, now_iso()))
     else:
         try:
             state = json.loads(c["srs_state_json"] or "{}")
@@ -147,13 +147,13 @@ def touch_card(con, word_id, correct):
             5 if correct else 1, c["reps"], c["ease"], state)
         con.execute("""UPDATE cards SET srs_state_json=?, due=?, reps=?, lapses=?, ease=?, last_answer=?
                        WHERE user_id=? AND word_id=?""",
-                    (state_json, due, reps, lapses, ease, now_iso(), USER_ID, word_id))
+                    (state_json, due, reps, lapses, ease, now_iso(), uid, word_id))
 
 
 # ---------------------------------------------------------------- sessions
-def build_queue(con, mode, size, folder_id, seed):
+def build_queue(con, mode, size, folder_id, seed, uid):
     rng = random.Random(seed)
-    st = get_user_state(con)
+    st = get_user_state(con, uid)
     band = st["band"]
     today = date.today().isoformat()
     if mode == "drill" and folder_id:
@@ -166,7 +166,7 @@ def build_queue(con, mode, size, folder_id, seed):
     # mistake words (system "Fehler" folder) repeat until answered correctly
     mistakes = []
     err = con.execute("SELECT id FROM folders WHERE user_id=? AND name=?",
-                      (USER_ID, ERROR_FOLDER)).fetchone()
+                      (uid, ERROR_FOLDER)).fetchone()
     if err:
         count = st["session_count"] or 0
         mistakes = [r["word_id"] for r in con.execute(
@@ -179,17 +179,17 @@ def build_queue(con, mode, size, folder_id, seed):
         """SELECT c.word_id FROM cards c JOIN words w ON w.id=c.word_id
            WHERE c.user_id=? AND c.due<=? AND w.status='ok'
              AND NOT (w.conflict=1 AND w.gender!='amb')
-           ORDER BY c.due LIMIT ?""", (USER_ID, today, size)).fetchall()]
+           ORDER BY c.due LIMIT ?""", (uid, today, size)).fetchall()]
     n_new = max(1, round(size * 0.3))
     pool = [r["id"] for r in con.execute(
         """SELECT w.id FROM words w LEFT JOIN cards c ON c.word_id=w.id AND c.user_id=?
            WHERE w.status='ok' AND w.conflict=0 AND c.word_id IS NULL AND w.cefr=?
-           ORDER BY w.freq_rank LIMIT 150""", (USER_ID, band)).fetchall()]
+           ORDER BY w.freq_rank LIMIT 150""", (uid, band)).fetchall()]
     if not pool:  # band exhausted -> fall back to any level
         pool = [r["id"] for r in con.execute(
             """SELECT w.id FROM words w LEFT JOIN cards c ON c.word_id=w.id AND c.user_id=?
                WHERE w.status='ok' AND w.conflict=0 AND c.word_id IS NULL
-               ORDER BY w.freq_rank LIMIT 150""", (USER_ID,)).fetchall()]
+               ORDER BY w.freq_rank LIMIT 150""", (uid,)).fetchall()]
     new = rng.sample(pool, min(n_new, len(pool)))
     rev = due[:max(0, size - len(new))]
     if len(rev) + len(new) < size:  # due queue short -> top up with more new words
@@ -202,24 +202,24 @@ def build_queue(con, mode, size, folder_id, seed):
     return queue[:size], band
 
 
-def update_band(con):
+def update_band(con, uid):
     """Sliding window of last 30 answers; >=85% over >=2 sessions -> up,
     <=60% -> down (architecture doc section 5)."""
     rows = con.execute(
         """SELECT correct, session_id FROM answers WHERE user_id=?
-           ORDER BY ts DESC, id DESC LIMIT 30""", (USER_ID,)).fetchall()
+           ORDER BY ts DESC, id DESC LIMIT 30""", (uid,)).fetchall()
     if len(rows) < 30:
         return None
-    st0 = get_user_state(con)
+    st0 = get_user_state(con, uid)
     if st0["last_band_change"]:
         n_since = con.execute(
             "SELECT COUNT(*) FROM answers WHERE user_id=? AND ts>?",
-            (USER_ID, st0["last_band_change"])).fetchone()[0]
+            (uid, st0["last_band_change"])).fetchone()[0]
         if n_since < 15:  # hysteresis: >=15 fresh answers between band changes
             return None
     acc = sum(r["correct"] for r in rows) / len(rows)
     n_sessions = len({r["session_id"] for r in rows if r["session_id"] is not None})
-    st = get_user_state(con)
+    st = get_user_state(con, uid)
     band = st["band"]
     i = BANDS.index(band) if band in BANDS else 2
     new = band
@@ -229,7 +229,7 @@ def update_band(con):
         new = BANDS[i - 1]
     if new != band:
         con.execute("UPDATE user_state SET band=?, last_band_change=? WHERE user_id=?",
-                    (new, now_iso(), USER_ID))
+                    (new, now_iso(), uid))
         con.commit()
         return {"from": band, "to": new, "accuracy": round(acc, 2)}
     return None
@@ -267,9 +267,13 @@ class Handler(BaseHTTPRequestHandler):
     def _route(self, method):
         parsed = urlparse(self.path)
         path, qs = parsed.path, parse_qs(parsed.query)
+        try:
+            uid = str(uuid.UUID(self.headers.get("X-User-Id") or ""))
+        except ValueError:
+            return self._send(400, {"error": "missing or invalid X-User-Id header"})
         con = get_db()
         try:
-            return self._dispatch(method, path, qs, con)
+            return self._dispatch(method, path, qs, con, uid)
         except FileNotFoundError:
             self._send(404, {"error": "not found"})
         except ValueError as e:
@@ -277,59 +281,59 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             con.close()
 
-    def _dispatch(self, method, path, qs, con):
+    def _dispatch(self, method, path, qs, con, uid):
         m = method
         # ---- meta / user state
         if m == "GET" and path == "/api/meta":
             ver = con.execute("SELECT * FROM dataset_version ORDER BY id DESC LIMIT 1").fetchone()
-            st = get_user_state(con)
+            st = get_user_state(con, uid)
             return self._send(200, {
                 "bands": BANDS, "band": st["band"], "prefs": prefs_of(st),
                 "dataset": {"imported_at": ver["imported_at"] if ver else None,
                             "words": ver["word_count"] if ver else 0}})
         if m == "GET" and path == "/api/user/state":
-            st = get_user_state(con)
+            st = get_user_state(con, uid)
             return self._send(200, {"band": st["band"], "prefs": prefs_of(st),
                                     "last_band_change": st["last_band_change"]})
         if m == "PUT" and path == "/api/user/state":
             body = self._json()
             if body is None:
                 raise ValueError("bad json")
-            st = get_user_state(con)
+            st = get_user_state(con, uid)
             prefs = prefs_of(st)
             if "band" in body:
                 if body["band"] not in BANDS:
                     raise ValueError("unknown band")
-                con.execute("UPDATE user_state SET band=? WHERE user_id=?", (body["band"], USER_ID))
+                con.execute("UPDATE user_state SET band=? WHERE user_id=?", (body["band"], uid))
             if "prefs" in body and isinstance(body["prefs"], dict):
                 prefs.update(body["prefs"])
                 con.execute("UPDATE user_state SET prefs_json=? WHERE user_id=?",
-                            (json.dumps(prefs), USER_ID))
+                            (json.dumps(prefs), uid))
             con.commit()
-            st = get_user_state(con)
+            st = get_user_state(con, uid)
             return self._send(200, {"band": st["band"], "prefs": prefs_of(st)})
 
         # ---- sessions
         if m == "POST" and path == "/api/sessions":
             body = self._json() or {}
             mode = body.get("mode", "mixed")
-            st = get_user_state(con)
+            st = get_user_state(con, uid)
             size = int(body.get("size") or prefs_of(st).get("session_size") or 10)
             folder_id = body.get("folder_id")
             seed = body.get("seed")
             if seed is None:
                 seed = random.randrange(10 ** 9)
             con.execute("UPDATE user_state SET session_count=session_count+1 WHERE user_id=?",
-                        (USER_ID,))
+                        (uid,))
             con.commit()
-            queue, band = build_queue(con, mode, size, folder_id, seed)
+            queue, band = build_queue(con, mode, size, folder_id, seed, uid)
             if not queue:
                 return self._send(200, {"session_id": None, "size": 0,
                                         "message": "нет слов для тренировки"})
             cur = con.execute(
                 """INSERT INTO sessions(user_id, started, size, mode, band_snapshot, queue_json, pos)
                    VALUES(?,?,?,?,?,?,0)""",
-                (USER_ID, now_iso(), len(queue), mode, band, json.dumps(queue)))
+                (uid, now_iso(), len(queue), mode, band, json.dumps(queue)))
             con.commit()
             return self._send(200, {"session_id": cur.lastrowid, "size": len(queue), "band": band})
         sm = re.match(r"^/api/sessions/(\d+)(/next|/answer|/finish)?$", path)
@@ -341,7 +345,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(404, {"error": "session not found", "stale": True})
             queue = json.loads(sess["queue_json"] or "[]")
             pos = sess["pos"]
-            st = get_user_state(con)
+            st = get_user_state(con, uid)
             prefs = prefs_of(st)
             if action == "/next" and m == "GET":
                 if pos >= len(queue):
@@ -363,9 +367,9 @@ class Handler(BaseHTTPRequestHandler):
                 con.execute(
                     """INSERT INTO answers(user_id, word_id, given_article, correct, ms, ts, session_id)
                        VALUES(?,?,?,?,?,?,?)""",
-                    (USER_ID, word["id"], given, 1 if correct else 0, ms, now_iso(), sid))
-                touch_card(con, word["id"], correct)
-                fid = ensure_error_folder(con)
+                    (uid, word["id"], given, 1 if correct else 0, ms, now_iso(), sid))
+                touch_card(con, word["id"], correct, uid)
+                fid = ensure_error_folder(con, uid)
                 if not correct:  # wrong -> (re)enter redemption phase: stage 0, appears until right
                     con.execute("""INSERT OR IGNORE INTO folder_words(folder_id, word_id, added_at, note)
                                    VALUES(?,?,?,?)""", (fid, word["id"], now_iso(), "auto"))
@@ -407,7 +411,7 @@ class Handler(BaseHTTPRequestHandler):
                                      FROM answers WHERE session_id=?""", (sid,)).fetchone()
                 total = row["total"] or 0
                 right = row["right_n"] or 0
-                band_change = update_band(con)
+                band_change = update_band(con, uid)
                 con.commit()
                 return self._send(200, {"done": True, "band_change": band_change,
                                         "right": right, "total": total,
@@ -452,14 +456,14 @@ class Handler(BaseHTTPRequestHandler):
             if m == "GET":
                 rows = con.execute(
                     """SELECT f.*, (SELECT COUNT(*) FROM folder_words fw WHERE fw.folder_id=f.id) AS n
-                       FROM folders f WHERE f.user_id=? ORDER BY f.id""", (USER_ID,)).fetchall()
+                       FROM folders f WHERE f.user_id=? ORDER BY f.id""", (uid,)).fetchall()
                 return self._send(200, [dict(r) for r in rows])
             if m == "POST":
                 body = self._json() or {}
                 name = (body.get("name") or "").strip()
                 if not name:
                     raise ValueError("name required")
-                cur = con.execute("INSERT INTO folders(user_id, name) VALUES(?,?)", (USER_ID, name))
+                cur = con.execute("INSERT INTO folders(user_id, name) VALUES(?,?)", (uid, name))
                 con.commit()
                 return self._send(200, {"id": cur.lastrowid, "name": name,
                                         "include_in_training": 1, "n": 0})
@@ -467,7 +471,7 @@ class Handler(BaseHTTPRequestHandler):
         if fm and m == "DELETE":
             fid = int(fm.group(1))
             con.execute("DELETE FROM folder_words WHERE folder_id=?", (fid,))
-            con.execute("DELETE FROM folders WHERE id=? AND user_id=?", (fid, USER_ID))
+            con.execute("DELETE FROM folders WHERE id=? AND user_id=?", (fid, uid))
             con.commit()
             return self._send(200, {"ok": True})
         fw = re.match(r"^/api/folders/(\d+)/words(?:/(\d+))?$", path)
@@ -490,17 +494,17 @@ class Handler(BaseHTTPRequestHandler):
         # ---- stats
         if m == "GET" and path == "/api/stats/summary":
             tot = con.execute("SELECT COUNT(*), SUM(correct) FROM answers WHERE user_id=?",
-                              (USER_ID,)).fetchone()
+                              (uid,)).fetchone()
             last30 = con.execute("SELECT correct FROM answers WHERE user_id=? ORDER BY ts DESC, id DESC LIMIT 30",
-                                 (USER_ID,)).fetchall()
+                                 (uid,)).fetchall()
             per_gender = con.execute(
                 """SELECT w.gender, COUNT(*) n, SUM(a.correct) ok FROM answers a
                    JOIN words w ON w.id=a.word_id WHERE a.user_id=? GROUP BY w.gender""",
-                (USER_ID,)).fetchall()
+                (uid,)).fetchall()
             learned = con.execute(
-                """SELECT COUNT(*) FROM cards WHERE user_id=? AND reps>=3""", (USER_ID,)).fetchone()[0]
+                """SELECT COUNT(*) FROM cards WHERE user_id=? AND reps>=3""", (uid,)).fetchone()[0]
             bank = con.execute("SELECT COUNT(*) FROM words WHERE status='ok'").fetchone()[0]
-            st = get_user_state(con)
+            st = get_user_state(con, uid)
             return self._send(200, {
                 "total": tot[0] or 0, "correct": tot[1] or 0,
                 "accuracy": round((tot[1] or 0) / tot[0], 3) if tot[0] else None,
@@ -511,7 +515,7 @@ class Handler(BaseHTTPRequestHandler):
             rows = con.execute(
                 """SELECT w.gender expected, a.given_article given, COUNT(*) n
                    FROM answers a JOIN words w ON w.id=a.word_id
-                   WHERE a.user_id=? AND w.gender!='amb' GROUP BY 1,2""", (USER_ID,)).fetchall()
+                   WHERE a.user_id=? AND w.gender!='amb' GROUP BY 1,2""", (uid,)).fetchall()
             return self._send(200, [{"expected": ART3.get(r["expected"], r["expected"]),
                                      "given": r["given"], "n": r["n"]} for r in rows])
         if m == "GET" and path == "/api/stats/rules":
@@ -520,7 +524,7 @@ class Handler(BaseHTTPRequestHandler):
                           COUNT(a.id) answers, SUM(a.correct) ok
                    FROM rules r JOIN word_rules wr ON wr.rule_id=r.id AND wr.verified=1
                    LEFT JOIN answers a ON a.word_id=wr.word_id AND a.user_id=?
-                   GROUP BY r.id ORDER BY total DESC""", (USER_ID,)).fetchall()
+                   GROUP BY r.id ORDER BY total DESC""", (uid,)).fetchall()
             return self._send(200, [dict(r) for r in rows])
 
         raise FileNotFoundError

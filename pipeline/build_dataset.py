@@ -49,20 +49,20 @@ CREATE TABLE rules(
 CREATE TABLE word_rules(word_id INTEGER, rule_id TEXT, verified INTEGER,
   PRIMARY KEY(word_id, rule_id));
 CREATE TABLE cards(
-  user_id INTEGER, word_id INTEGER, srs_state_json TEXT, due TEXT,
+  user_id TEXT, word_id INTEGER, srs_state_json TEXT, due TEXT,
   reps INTEGER DEFAULT 0, lapses INTEGER DEFAULT 0, ease REAL DEFAULT 2.5,
   last_answer TEXT, PRIMARY KEY(user_id, word_id)
 );
 CREATE TABLE answers(
-  id INTEGER PRIMARY KEY, user_id INTEGER, word_id INTEGER,
+  id INTEGER PRIMARY KEY, user_id TEXT, word_id INTEGER,
   given_article TEXT, correct INTEGER, ms INTEGER, ts TEXT, session_id INTEGER
 );
 CREATE TABLE sessions(
-  id INTEGER PRIMARY KEY, user_id INTEGER, started TEXT, ended TEXT,
+  id INTEGER PRIMARY KEY, user_id TEXT, started TEXT, ended TEXT,
   size INTEGER, mode TEXT, band_snapshot TEXT, queue_json TEXT, pos INTEGER DEFAULT 0
 );
 CREATE TABLE folders(
-  id INTEGER PRIMARY KEY, user_id INTEGER, name TEXT,
+  id INTEGER PRIMARY KEY, user_id TEXT, name TEXT,
   include_in_training INTEGER DEFAULT 1, system INTEGER DEFAULT 0
 );
 CREATE TABLE folder_words(
@@ -71,7 +71,7 @@ CREATE TABLE folder_words(
   PRIMARY KEY(folder_id, word_id)
 );
 CREATE TABLE user_state(
-  user_id INTEGER PRIMARY KEY, band TEXT, placement_done INTEGER DEFAULT 0,
+  user_id TEXT PRIMARY KEY, band TEXT, placement_done INTEGER DEFAULT 0,
   prefs_json TEXT, last_band_change TEXT, session_count INTEGER DEFAULT 0
 );
 CREATE TABLE dataset_version(
@@ -437,9 +437,10 @@ def main():
                       json.dumps(r.get("exceptions", [])), r["explanation"]) for r in rules])
     con.executemany("INSERT INTO word_rules(word_id, rule_id, verified) VALUES(?,?,?)", wr_rows)
     con.execute("""INSERT INTO folders(user_id, name, system)
-                   SELECT 1, 'Fehler', 1 WHERE NOT EXISTS (SELECT 1 FROM folders WHERE name='Fehler')""")
+                   SELECT '00000000-0000-4000-8000-000000000001', 'Fehler', 1
+                   WHERE NOT EXISTS (SELECT 1 FROM folders WHERE user_id='00000000-0000-4000-8000-000000000001' AND name='Fehler')""")
     con.execute("INSERT INTO user_state(user_id, band, placement_done, prefs_json)"
-                " VALUES(1, 'B1', 0, ?)",
+                " VALUES('00000000-0000-4000-8000-000000000001', 'B1', 0, ?)",
                 (json.dumps({"session_size": 10, "input_mode": "auto"}),))
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     ok_count = con.execute("SELECT COUNT(*) FROM words WHERE status='ok'").fetchone()[0]

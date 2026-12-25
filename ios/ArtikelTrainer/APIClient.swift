@@ -24,6 +24,19 @@ enum APIError: LocalizedError {
 /// Simulator default: http://127.0.0.1:8096 (shares host networking).
 /// Physical device: set the Mac's LAN IP in Settings.
 final class APIClient {
+    /// Anonymous per-device identity, generated once and kept in
+    /// UserDefaults. Sent as X-User-Id so progress is per device, no sign-up.
+    var userID: String {
+        get {
+            if let id = UserDefaults.standard.string(forKey: "userID"), !id.isEmpty {
+                return id
+            }
+            let id = UUID().uuidString
+            UserDefaults.standard.set(id, forKey: "userID")
+            return id
+        }
+    }
+
     var baseURL: URL {
         get { URL(string: UserDefaults.standard.string(forKey: "serverBaseURL") ?? "http://127.0.0.1:8096")! }
         set { UserDefaults.standard.set(newValue.absoluteString, forKey: "serverBaseURL") }
@@ -139,6 +152,7 @@ final class APIClient {
         guard let url = components.url(relativeTo: baseURL) else { throw APIError.invalidURL }
         var req = URLRequest(url: url)
         req.httpMethod = method
+        req.setValue(userID, forHTTPHeaderField: "X-User-Id")
         if let body {
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")

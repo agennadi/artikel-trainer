@@ -8,13 +8,14 @@ import urllib.request
 
 BASE = os.environ.get("ARTIKEL_BASE", "http://127.0.0.1:8096")
 DB = "data/app.db"
+USER = "11111111-2222-4333-8444-555555555555"  # fixed test identity
 
 
 def req(method, path, body=None):
     r = urllib.request.Request(
         BASE + path, method=method,
         data=json.dumps(body).encode() if body is not None else None,
-        headers={"Content-Type": "application/json"})
+        headers={"Content-Type": "application/json", "X-User-Id": USER})
     with urllib.request.urlopen(r) as resp:
         return json.loads(resp.read())
 
@@ -169,11 +170,12 @@ check("Szene tagged with -e rule (not -er)", szene == ["e_final"], szene)
 
 # 11. error folder: wrong -> auto-added, correct -> removed, repeats next session
 con2 = sqlite3.connect(DB)
-con2.execute("DELETE FROM folder_words WHERE folder_id=(SELECT id FROM folders WHERE name='Fehler')")
+con2.execute("""DELETE FROM folder_words WHERE folder_id IN
+                (SELECT id FROM folders WHERE name='Fehler' AND user_id=?)""", (USER,))
 con2.commit()
 def in_fehler(word_id):
     return con2.execute("""SELECT COUNT(*) FROM folder_words fw JOIN folders f ON f.id=fw.folder_id
-                           WHERE f.name='Fehler' AND fw.word_id=?""", (word_id,)).fetchone()[0]
+                           WHERE f.name='Fehler' AND f.user_id=? AND fw.word_id=?""", (USER, word_id)).fetchone()[0]
 s = req("POST", "/api/sessions", {"size": 3, "seed": 42})
 c = req("GET", f"/api/sessions/{s['session_id']}/next")
 wrong_a = "das" if c["expected"] != "das" else "der"
@@ -205,14 +207,15 @@ except urllib.error.HTTPError as he:
 
 # 13. mistake schedule: redeem -> +2 -> +4 -> +8 -> +16 sessions; wrong resets; graduate
 con3 = sqlite3.connect(DB)
-con3.execute("DELETE FROM folder_words WHERE folder_id=(SELECT id FROM folders WHERE name='Fehler')")
-con3.execute("UPDATE user_state SET session_count=0 WHERE user_id=1")
+con3.execute("""DELETE FROM folder_words WHERE folder_id IN
+                (SELECT id FROM folders WHERE name='Fehler' AND user_id=?)""", (USER,))
+con3.execute("UPDATE user_state SET session_count=0 WHERE user_id=?", (USER,))
 con3.commit()
 def queue_of(sid):
     return json.loads(con3.execute("SELECT queue_json FROM sessions WHERE id=?", (sid,)).fetchone()[0])
 def stage_of(word_id):
     return con3.execute("""SELECT stage, due_session FROM folder_words fw JOIN folders f ON f.id=fw.folder_id
-                            WHERE f.name='Fehler' AND fw.word_id=?""", (word_id,)).fetchone()
+                          WHERE f.name='Fehler' AND f.user_id=? AND fw.word_id=?""", (USER, word_id)).fetchone()
 def answer_wrong_or_right(sess, word_id, right):
     c = req("GET", f"/api/sessions/{sess}/next")
     assert c["word_id"] == word_id, (c["word_id"], word_id)
@@ -242,14 +245,18 @@ answer_wrong_or_right(s4["session_id"], w, right=True)
 stg = stage_of(w)
 check("check 1 passed -> stage 2, due=4+4=8", stg[0] == 2 and stg[1] == 8, stg)
 # wrong at a check -> reset to stage 0 (repayment from scratch)
-con3.execute("UPDATE folder_words SET due_session=5 WHERE folder_id=(SELECT id FROM folders WHERE name='Fehler') AND word_id=?", (w,))
+con3.execute("""UPDATE folder_words SET due_session=5
+                WHERE folder_id IN (SELECT id FROM folders WHERE name='Fehler' AND user_id=?)
+                  AND word_id=?""", (USER, w))
 con3.commit()
 s5 = req("POST", "/api/sessions", {"size": 3, "seed": 5})
 answer_wrong_or_right(s5["session_id"], w, right=False)
 stg = stage_of(w)
 check("wrong at check -> reset to stage 0", stg[0] == 0 and stg[1] is None, stg)
 # graduate: stage 4 + right -> removed from Fehler
-con3.execute("UPDATE folder_words SET stage=4, due_session=6 WHERE folder_id=(SELECT id FROM folders WHERE name='Fehler') AND word_id=?", (w,))
+con3.execute("""UPDATE folder_words SET stage=4, due_session=6
+                WHERE folder_id IN (SELECT id FROM folders WHERE name='Fehler' AND user_id=?)
+                  AND word_id=?""", (USER, w))
 con3.commit()
 s6 = req("POST", "/api/sessions", {"size": 3, "seed": 6})
 answer_wrong_or_right(s6["session_id"], w, right=True)
