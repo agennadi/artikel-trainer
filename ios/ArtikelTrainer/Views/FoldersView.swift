@@ -112,6 +112,13 @@ struct FolderDetailView: View {
                         .padding(.vertical, 10)
                 }
                 .buttonStyle(.borderedProminent)
+                .disabled(model.folderWords.isEmpty)
+
+                if model.folderWords.isEmpty {
+                    Text("No words in this folder yet — add some below.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
 
                 Button("← Back to folders") {
                     model.openFolder = nil

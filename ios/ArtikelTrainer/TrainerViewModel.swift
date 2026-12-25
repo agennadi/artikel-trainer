@@ -122,7 +122,8 @@ final class TrainerViewModel {
         do {
             let start = try await client.startSession(mode: mode, folderID: folderID)
             guard let id = start.sessionID else {
-                showToast(start.message ?? "No words available for this session")
+                // Server replies with a Russian message; keep the UI English.
+                showToast("No words available for this session")
                 return
             }
             sessionID = id
