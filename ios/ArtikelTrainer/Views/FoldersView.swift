@@ -99,12 +99,17 @@ struct FolderDetailView: View {
     @State private var query = ""
 
     var body: some View {
-        List {
-            Section {
+        VStack(spacing: 0) {
+            // Action buttons live outside the List: SwiftUI centers Button
+            // rows inside Lists, which made them float mid-row.
+            VStack(spacing: 10) {
                 Button {
                     Task { await model.drillOpenFolder() }
                 } label: {
                     Label("Train this folder", systemImage: "play.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
                 }
                 .buttonStyle(.borderedProminent)
 
@@ -114,8 +119,13 @@ struct FolderDetailView: View {
                     model.searchResults = []
                     query = ""
                 }
+                .font(.subheadline)
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
 
+            List {
             Section("Words (\(model.folderWords.count))") {
                 if model.folderWords.isEmpty {
                     Text("No words yet — search below to add some")
@@ -180,6 +190,7 @@ struct FolderDetailView: View {
                         }
                     }
                 }
+            }
             }
         }
     }
