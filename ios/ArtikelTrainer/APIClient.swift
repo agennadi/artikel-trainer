@@ -3,7 +3,7 @@ import Foundation
 enum APIError: LocalizedError {
     case invalidURL
     case http(Int, String)
-    case decoding(Error)
+    case decoding(Error, path: String, body: String)
     case transport(Error)
     case staleSession
 
@@ -11,7 +11,9 @@ enum APIError: LocalizedError {
         switch self {
         case .invalidURL: return "Invalid server URL"
         case .http(let code, let body): return "Server error \(code): \(body)"
-        case .decoding(let e): return "Bad response: \(e.localizedDescription)"
+        case .decoding(let e, let path, let body):
+            let snippet = body.isEmpty ? "(empty body)" : String(body.prefix(200))
+            return "Bad response from \(path): \(e.localizedDescription) — got: \(snippet)"
         case .transport(let e): return "Connection failed: \(e.localizedDescription)"
         case .staleSession: return "This session is no longer available — start a new one."
         }
@@ -159,7 +161,7 @@ final class APIClient {
         do {
             return try JSONDecoder().decode(T.self, from: data)
         } catch {
-            throw APIError.decoding(error)
+            throw APIError.decoding(error, path: components.path, body: bodyText)
         }
     }
 }
