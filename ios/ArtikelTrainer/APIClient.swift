@@ -1,0 +1,116 @@
+import Foundation
+
+enum APIError: LocalizedError {
+    case invalidURL
+    case http(Int, String)
+    case decoding(Error)
+    case transport(Error)
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidURL: return "Invalid server URL"
+        case .http(let code, let body): return "Server error \(code): \(body)"
+        case .decoding(let e): return "Bad response: \(e.localizedDescription)"
+        case .transport(let e): return "Connection failed: \(e.localizedDescription)"
+        }
+    }
+}
+
+/// Thin async client over the artikel-trainer Python backend.
+/// Simulator default: http://127.0.0.1:8096 (shares host networking).
+/// Physical device: set the Mac's LAN IP in Settings.
+final class APIClient {
+    var baseURL: URL {
+        get { URL(string: UserDefaults.standard.string(forKey: "serverBaseURL") ?? "http://127.0.0.1:8096")! }
+        set { UserDefaults.standard.set(newValue.absoluteString, forKey: "serverBaseURL") }
+    }
+
+    private let session: URLSession
+
+    init(session: URLSession = .shared) {
+        self.session = session
+    }
+
+    // MARK: - Public API
+
+    func meta() async throws -> Meta {
+        try await request(path: "/api/meta")
+    }
+
+    func userState() async throws -> UserState {
+        try await request(path: "/api/user/state")
+    }
+
+    func updateUserState(band: String? = nil, prefs: Prefs? = nil) async throws -> UserState {
+        var body: [String: Any] = [:]
+        if let band { body["band"] = band }
+        if let prefs { body["prefs"] = ["session_size": prefs.sessionSize, "input_mode": prefs.inputMode] }
+        return try await request(path: "/api/user/state", method: "PUT", body: body)
+    }
+
+    func startSession(mode: String = "mixed", size: Int? = nil, folderID: Int? = nil) async throws -> SessionStart {
+        var body: [String: Any] = ["mode": mode]
+        if let size { body["size"] = size }
+        if let folderID { body["folder_id"] = folderID }
+        return try await request(path: "/api/sessions", method: "POST", body: body)
+    }
+
+    func next(sessionID: Int) async throws -> Prompt {
+        try await request(path: "/api/sessions/\(sessionID)/next")
+    }
+
+    func answer(sessionID: Int, given: String, ms: Int) async throws -> AnswerFeedback {
+        try await request(path: "/api/sessions/\(sessionID)/answer", method: "POST",
+                          body: ["given": given, "ms": ms])
+    }
+
+    func finish(sessionID: Int) async throws -> FinishResult {
+        try await request(path: "/api/sessions/\(sessionID)/finish", method: "POST", body: [:])
+    }
+
+    func statsSummary() async throws -> StatsSummary {
+        try await request(path: "/api/stats/summary")
+    }
+
+    func words(query: String, limit: Int = 50) async throws -> [Word] {
+        var comps = URLComponents(string: "/api/words")!
+        comps.queryItems = [
+            URLQueryItem(name: "q", value: query),
+            URLQueryItem(name: "limit", value: String(limit)),
+        ]
+        return try await request(components: comps)
+    }
+
+    // MARK: - Plumbing
+
+    private func request<T: Decodable>(path: String, method: String = "GET", body: [String: Any]? = nil) async throws -> T {
+        var comps = URLComponents(string: path)!
+        return try await request(components: comps, method: method, body: body)
+    }
+
+    private func request<T: Decodable>(components: URLComponents, method: String = "GET", body: [String: Any]? = nil) async throws -> T {
+        guard let url = components.url(relativeTo: baseURL) else { throw APIError.invalidURL }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        if let body {
+            req.httpBody = try JSONSerialization.data(withJSONObject: body)
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: req)
+        } catch {
+            throw APIError.transport(error)
+        }
+        guard let http = response as? HTTPURLResponse else { throw APIError.transport(URLError(.badServerResponse)) }
+        guard (200..<300).contains(http.statusCode) else {
+            throw APIError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+        }
+        do {
+            return try JSONDecoder().decode(T.self, from: data)
+        } catch {
+            throw APIError.decoding(error)
+        }
+    }
+}
