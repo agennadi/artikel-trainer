@@ -35,30 +35,41 @@ struct FoldersView: View {
                         .foregroundStyle(.secondary)
                 }
                 ForEach(model.folders) { folder in
-                    Button {
-                        Task { await model.openFolder(folder) }
-                    } label: {
-                        HStack {
-                            Text(folder.name)
-                            if folder.isSystem {
-                                Text("automatic")
+                    HStack(spacing: 12) {
+                        Button {
+                            Task { await model.openFolder(folder) }
+                        } label: {
+                            HStack {
+                                Text(folder.name)
+                                if folder.isSystem {
+                                    Text("automatic")
+                                        .font(.caption)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(.secondary.opacity(0.15), in: Capsule())
+                                }
+                                Spacer()
+                                Text("\(folder.n) words")
+                                    .foregroundStyle(.secondary)
+                                Image(systemName: "chevron.right")
                                     .font(.caption)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(.secondary.opacity(0.15), in: Capsule())
+                                    .foregroundStyle(.secondary)
                             }
-                            Spacer()
-                            Text("\(folder.n) words")
-                                .foregroundStyle(.secondary)
-                            Button {
-                                folderToDelete = folder
-                            } label: {
-                                Image(systemName: "trash")
-                                    .foregroundStyle(.red)
-                            }
-                            .buttonStyle(.plain)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            folderToDelete = folder
+                        } label: {
+                            Image(systemName: "trash")
+                                .foregroundStyle(.red)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 4)
+                        }
+                        .buttonStyle(.plain)
                     }
+                    .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
                 }
             }
             Section("New folder") {
@@ -135,9 +146,12 @@ struct FolderDetailView: View {
                         } label: {
                             Image(systemName: "xmark.circle")
                                 .foregroundStyle(.secondary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 4)
                         }
                         .buttonStyle(.plain)
                     }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 }
             }
 

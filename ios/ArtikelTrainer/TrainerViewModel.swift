@@ -27,6 +27,9 @@ final class TrainerViewModel {
     var searchResults: [Word] = []
     var isLoadingFolders = false
 
+    // Tab selection (drill from Folders switches to Training)
+    var selectedTab = 0
+
     private var promptShownAt: Date?
     private var toastTask: Task<Void, Never>?
 
@@ -317,5 +320,8 @@ final class TrainerViewModel {
     func drillOpenFolder() async {
         guard let folder = openFolder else { return }
         await startSession(mode: "drill", folderID: folder.id)
+        if sessionID != nil {
+            selectedTab = 0  // Training tab shows the session
+        }
     }
 }

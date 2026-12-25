@@ -2,10 +2,12 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(TrainerViewModel.self) private var model
-    @State private var selectedTab = 0
 
     var body: some View {
-        TabView(selection: $selectedTab) {
+        TabView(selection: Binding(
+            get: { model.selectedTab },
+            set: { model.selectedTab = $0 }
+        )) {
             NavigationStack {
                 Group {
                     if model.sessionID != nil, model.finishResult == nil {
