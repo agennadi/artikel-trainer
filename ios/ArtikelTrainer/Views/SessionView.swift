@@ -43,13 +43,9 @@ struct SessionView: View {
                 Spacer()
 
                 HStack {
+                    Spacer()
                     Button("End session", role: .destructive) {
                         showingEndConfirmation = true
-                    }
-                    .font(.caption)
-                    Spacer()
-                    Button("Abandon", role: .destructive) {
-                        model.abandonSession()
                     }
                     .font(.caption)
                 }
@@ -77,7 +73,7 @@ struct PromptCard: View {
     let prompt: Prompt
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
             if prompt.promptType == "sentence_cloze" {
                 Text("Fill in the article")
                     .font(.headline)
@@ -85,12 +81,14 @@ struct PromptCard: View {
                 Text(prompt.prompt)
                     .font(.title)
                     .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
             } else {
                 Text("Which article?")
                     .font(.headline)
                     .foregroundStyle(.secondary)
                 Text(prompt.prompt)
                     .font(.largeTitle.bold())
+                    .frame(maxWidth: .infinity)
             }
             HStack(spacing: 12) {
                 if let cefr = prompt.cefr {
