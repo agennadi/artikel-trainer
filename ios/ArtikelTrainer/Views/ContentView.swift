@@ -45,14 +45,14 @@ struct ContentView: View {
             .tag(3)
         }
         .task { await model.refresh() }
-        .overlay(alignment: .bottom) {
+        .safeAreaInset(edge: .bottom) {
             if let toast = model.toast {
                 Text(toast)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                     .background(.thinMaterial, in: Capsule())
                     .foregroundStyle(.primary)
-                    .padding(.bottom, 90)
+                    .padding(.bottom, 8)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

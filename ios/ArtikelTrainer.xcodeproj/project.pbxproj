@@ -40,7 +40,7 @@
 		229DA68A3DDA2D29BF076BEE /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
 		258C44C5A8DF6BE51271DC94 /* SessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionView.swift; sourceTree = "<group>"; };
 		4E4728E268435BF1451E530F /* ArtikelTrainerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ArtikelTrainerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		6E2BC93B0860A0F5E131153F /* ArtikelTrainer.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ArtikelTrainer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6E2BC93B0860A0F5E131153F /* ArtikelTrainer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ArtikelTrainer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		73D4B7FBC96C186ECE686F18 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C79F324CD5D83F0DA4DBDE25 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		C8C416638E797E08E1206DCA /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -150,11 +150,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
-				TargetAttributes = {
-					647589CF8058CD23255C2B88 = {
-						DevelopmentTeam = "";
-					};
-				};
 			};
 			buildConfigurationList = 05DA7AE6FFB4046C5E803450 /* Build configuration list for PBXProject "ArtikelTrainer" */;
 			developmentRegion = en;
@@ -246,7 +241,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 4RY4A3TTC7;
 				INFOPLIST_FILE = ArtikelTrainer/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -264,7 +259,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 4RY4A3TTC7;
 				INFOPLIST_FILE = ArtikelTrainer/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

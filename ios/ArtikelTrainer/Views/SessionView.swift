@@ -24,7 +24,7 @@ struct SessionView: View {
                     .buttonStyle(.borderedProminent)
                 } else {
                     HStack(spacing: 12) {
-                        ForEach(Array(prompt.options.enumerated()), id: \.element) { index, option in
+                        ForEach(Array((prompt.options ?? []).enumerated()), id: \.element) { index, option in
                             ArticleButton(article: option, hint: "\(index + 1)") {
                                 Task { await model.submitAnswer(option) }
                             }
@@ -78,7 +78,7 @@ struct PromptCard: View {
                 Text("Fill in the article")
                     .font(.headline)
                     .foregroundStyle(.secondary)
-                Text(prompt.prompt)
+                Text(prompt.prompt ?? "")
                     .font(.title)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
@@ -86,7 +86,7 @@ struct PromptCard: View {
                 Text("Which article?")
                     .font(.headline)
                     .foregroundStyle(.secondary)
-                Text(prompt.prompt)
+                Text(prompt.prompt ?? "")
                     .font(.largeTitle.bold())
                     .frame(maxWidth: .infinity)
             }
@@ -196,7 +196,7 @@ struct StarSheet: View {
             Form {
                 if let prompt = model.prompt {
                     Section("Word") {
-                        Text(prompt.lemma)
+                        Text(prompt.lemma ?? "")
                             .font(.headline)
                     }
                 }

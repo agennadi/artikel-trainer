@@ -73,6 +73,16 @@ final class ModelsTests: XCTestCase {
         XCTAssertEqual(s.size, 0)
     }
 
+    func testDecodeDonePromptMinimalPayload() throws {
+        // Server returns only {done, pos, total} when the queue is exhausted.
+        let json = #"{"done": true, "pos": 10, "total": 10}"#.data(using: .utf8)!
+        let p = try JSONDecoder().decode(Prompt.self, from: json)
+        XCTAssertTrue(p.done)
+        XCTAssertEqual(p.pos, 10)
+        XCTAssertNil(p.wordID)
+        XCTAssertNil(p.options)
+    }
+
     func testDecodeFolderList() throws {
         let json = """
         [{"id": 1, "user_id": 1, "name": "Fehler", "include_in_training": 1, "system": 1, "n": 0},

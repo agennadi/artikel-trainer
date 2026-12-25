@@ -6,6 +6,14 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
+                if let error = model.errorMessage {
+                    Label(error, systemImage: "wifi.exclamationmark")
+                        .padding()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                        .foregroundStyle(.red)
+                }
+
                 if let stats = model.stats {
                     StatsCard(stats: stats)
                 }
@@ -58,18 +66,6 @@ struct HomeView: View {
                 }
             }
             .padding()
-        }
-        .overlay {
-            if let error = model.errorMessage {
-                VStack {
-                    Label(error, systemImage: "wifi.exclamationmark")
-                        .padding()
-                        .background(.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
-                        .foregroundStyle(.red)
-                    Spacer()
-                }
-                .padding(.top)
-            }
         }
     }
 }

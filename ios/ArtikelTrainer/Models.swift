@@ -67,21 +67,23 @@ struct SessionStart: Codable, Equatable {
 }
 
 struct Prompt: Codable, Identifiable, Equatable {
-    let wordID: Int
-    let lemma: String
+    // The server returns a minimal {done, pos, total} payload when the
+    // queue is exhausted, so everything except done/pos/total is optional.
+    let wordID: Int?
+    let lemma: String?
     let cefr: String?
     let freqRank: Int?
-    let promptType: String
-    let prompt: String
-    let options: [String]
-    let expected: String
+    let promptType: String?
+    let prompt: String?
+    let options: [String]?
+    let expected: String?
     let done: Bool
     let pos: Int
     let total: Int
     let glossRu: String?
     let fullSentence: String?
 
-    var id: Int { wordID }
+    var id: Int { wordID ?? -1 }
 
     enum CodingKeys: String, CodingKey {
         case wordID = "word_id"
