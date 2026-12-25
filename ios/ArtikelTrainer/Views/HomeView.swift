@@ -1,28 +1,7 @@
 import SwiftUI
 
-struct ContentView: View {
-    @Environment(TrainerViewModel.self) private var model
-
-    var body: some View {
-        NavigationStack {
-            Group {
-                if model.sessionID != nil, model.finishResult == nil {
-                    SessionView()
-                } else if let result = model.finishResult {
-                    SummaryView(result: result)
-                } else {
-                    HomeView()
-                }
-            }
-            .navigationTitle("Artikel Trainer")
-            .task { await model.refresh() }
-        }
-    }
-}
-
 struct HomeView: View {
     @Environment(TrainerViewModel.self) private var model
-    @State private var showingSettings = false
 
     var body: some View {
         ScrollView {
@@ -76,15 +55,6 @@ struct HomeView: View {
                     }
                     .padding()
                     .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 12))
-                }
-
-                Button {
-                    showingSettings = true
-                } label: {
-                    Label("Server settings", systemImage: "server.rack")
-                }
-                .sheet(isPresented: $showingSettings) {
-                    SettingsView()
                 }
             }
             .padding()

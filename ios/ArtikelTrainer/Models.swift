@@ -186,3 +186,52 @@ struct Word: Codable, Identifiable, Equatable {
         case amb
     }
 }
+
+struct Folder: Codable, Identifiable, Equatable {
+    let id: Int
+    let name: String
+    let system: Int
+    let n: Int
+    let includeInTraining: Int?
+
+    var isSystem: Bool { system != 0 }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case system
+        case n
+        case includeInTraining = "include_in_training"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        system = try c.decodeIfPresent(Int.self, forKey: .system) ?? 0
+        n = try c.decodeIfPresent(Int.self, forKey: .n) ?? 0
+        includeInTraining = try c.decodeIfPresent(Int.self, forKey: .includeInTraining)
+    }
+}
+
+struct ConfusionEntry: Codable, Equatable {
+    let expected: String
+    let given: String
+    let n: Int
+}
+
+struct RuleProgress: Codable, Identifiable, Equatable {
+    let id: String
+    let explanation: String
+    let total: Int
+    let answers: Int
+    let ok: Int
+
+    var shortTitle: String {
+        explanation.split(separator: ":").first.map(String.init) ?? explanation
+    }
+
+    var accuracy: Double {
+        answers > 0 ? Double(ok) / Double(answers) : 0
+    }
+}

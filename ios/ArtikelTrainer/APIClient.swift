@@ -5,6 +5,7 @@ enum APIError: LocalizedError {
     case http(Int, String)
     case decoding(Error)
     case transport(Error)
+    case staleSession
 
     var errorDescription: String? {
         switch self {
@@ -12,6 +13,7 @@ enum APIError: LocalizedError {
         case .http(let code, let body): return "Server error \(code): \(body)"
         case .decoding(let e): return "Bad response: \(e.localizedDescription)"
         case .transport(let e): return "Connection failed: \(e.localizedDescription)"
+        case .staleSession: return "This session is no longer available — start a new one."
         }
     }
 }
@@ -81,6 +83,49 @@ final class APIClient {
         return try await request(components: comps)
     }
 
+    func words(inFolder folderID: Int, limit: Int = 200) async throws -> [Word] {
+        var comps = URLComponents(string: "/api/words")!
+        comps.queryItems = [
+            URLQueryItem(name: "folder_id", value: String(folderID)),
+            URLQueryItem(name: "limit", value: String(limit)),
+        ]
+        return try await request(components: comps)
+    }
+
+    // MARK: - Folders
+
+    func folders() async throws -> [Folder] {
+        try await request(path: "/api/folders")
+    }
+
+    func createFolder(name: String) async throws -> Folder {
+        try await request(path: "/api/folders", method: "POST", body: ["name": name])
+    }
+
+    func deleteFolder(id: Int) async throws {
+        let _: EmptyResponse = try await request(path: "/api/folders/\(id)", method: "DELETE")
+    }
+
+    func addWordToFolder(folderID: Int, wordID: Int) async throws {
+        let _: EmptyResponse = try await request(path: "/api/folders/\(folderID)/words",
+                                                 method: "POST", body: ["word_id": wordID])
+    }
+
+    func removeWordFromFolder(folderID: Int, wordID: Int) async throws {
+        let _: EmptyResponse = try await request(path: "/api/folders/\(folderID)/words/\(wordID)",
+                                                 method: "DELETE")
+    }
+
+    // MARK: - Stats
+
+    func confusion() async throws -> [ConfusionEntry] {
+        try await request(path: "/api/stats/confusion")
+    }
+
+    func rulesProgress() async throws -> [RuleProgress] {
+        try await request(path: "/api/stats/rules")
+    }
+
     // MARK: - Plumbing
 
     private func request<T: Decodable>(path: String, method: String = "GET", body: [String: Any]? = nil) async throws -> T {
@@ -104,8 +149,12 @@ final class APIClient {
             throw APIError.transport(error)
         }
         guard let http = response as? HTTPURLResponse else { throw APIError.transport(URLError(.badServerResponse)) }
+        let bodyText = String(data: data, encoding: .utf8) ?? ""
         guard (200..<300).contains(http.statusCode) else {
-            throw APIError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+            if http.statusCode == 404 && bodyText.contains("\"stale\"") {
+                throw APIError.staleSession
+            }
+            throw APIError.http(http.statusCode, bodyText)
         }
         do {
             return try JSONDecoder().decode(T.self, from: data)
@@ -114,3 +163,5 @@ final class APIClient {
         }
     }
 }
+
+private struct EmptyResponse: Decodable {}

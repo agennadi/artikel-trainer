@@ -19,6 +19,13 @@ struct SummaryView: View {
                 SummaryStat(label: "Total", value: "\(result.total)", color: .primary)
             }
 
+            if result.wrong > 0 {
+                Text("\(result.wrong) mistake\(result.wrong == 1 ? "" : "s") in the «Fehler» folder — repeated automatically in the next session.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+
             if let change = result.bandChange {
                 Label("Level changed: \(change.from) → \(change.to) (\(Int(change.accuracy * 100))% accuracy)",
                       systemImage: "arrow.up.circle.fill")
@@ -59,53 +66,70 @@ private struct SummaryStat: View {
 
 struct SettingsView: View {
     @Environment(TrainerViewModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @State private var urlText: String
     @State private var testResult: String?
+    @State private var selectedBand: String
+    @State private var selectedSize: Int
 
     init() {
         _urlText = State(initialValue: UserDefaults.standard.string(forKey: "serverBaseURL") ?? "http://127.0.0.1:8096")
+        _selectedBand = State(initialValue: "B1")
+        _selectedSize = State(initialValue: 10)
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Server URL") {
-                    TextField("http://127.0.0.1:8096", text: $urlText)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .keyboardType(.URL)
-                    Text("Simulator: 127.0.0.1:8096 (shares the Mac). Physical iPhone: use the Mac's LAN IP, e.g. http://192.168.1.20:8096, and start the server with --host 0.0.0.0.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        Form {
+            Section("Server URL") {
+                TextField("http://127.0.0.1:8096", text: $urlText)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .keyboardType(.URL)
+                Text("Simulator: 127.0.0.1:8096 (shares the Mac). Physical iPhone: use the Mac's LAN IP, e.g. http://192.168.1.20:8096, and start the server with --host 0.0.0.0.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button("Save URL") {
+                    if let url = URL(string: urlText.trimmingCharacters(in: .whitespaces)) {
+                        model.client.baseURL = url
+                        model.showToast("Server URL saved")
+                    }
                 }
-                Section {
-                    Button("Test connection") {
-                        Task {
-                            do {
-                                let _ = try await model.client.meta()
-                                testResult = "Connected ✓"
-                            } catch {
-                                testResult = "Failed: \(error.localizedDescription)"
-                            }
+                Button("Test connection") {
+                    Task {
+                        do {
+                            let _ = try await model.client.meta()
+                            testResult = "Connected ✓"
+                        } catch {
+                            testResult = "Failed: \(error.localizedDescription)"
                         }
                     }
-                    if let testResult {
-                        Text(testResult)
-                            .foregroundStyle(testResult.contains("Connected") ? .green : .red)
-                    }
+                }
+                if let testResult {
+                    Text(testResult)
+                        .foregroundStyle(testResult.contains("Connected") ? .green : .red)
                 }
             }
-            .navigationTitle("Server settings")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        if let url = URL(string: urlText.trimmingCharacters(in: .whitespaces)) {
-                            model.client.baseURL = url
-                        }
-                        dismiss()
+
+            Section("Training") {
+                Picker("Level (CEFR)", selection: $selectedBand) {
+                    ForEach(model.meta?.bands ?? ["A1", "A2", "B1", "B2", "C1"], id: \.self) { band in
+                        Text(band).tag(band)
                     }
                 }
+                Picker("Session size", selection: $selectedSize) {
+                    ForEach([5, 10, 20, 30], id: \.self) { size in
+                        Text("\(size)").tag(size)
+                    }
+                }
+                Button("Save settings") {
+                    Task { await model.saveSettings(band: selectedBand, sessionSize: selectedSize) }
+                }
+            }
+        }
+        .task {
+            await model.refresh()
+            if let meta = model.meta {
+                selectedBand = meta.band
+                selectedSize = meta.prefs.sessionSize
             }
         }
     }

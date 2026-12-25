@@ -72,4 +72,35 @@ final class ModelsTests: XCTestCase {
         XCTAssertNil(s.sessionID)
         XCTAssertEqual(s.size, 0)
     }
+
+    func testDecodeFolderList() throws {
+        let json = """
+        [{"id": 1, "user_id": 1, "name": "Fehler", "include_in_training": 1, "system": 1, "n": 0},
+         {"id": 2, "name": "Berufe", "n": 5}]
+        """.data(using: .utf8)!
+        let folders = try JSONDecoder().decode([Folder].self, from: json)
+        XCTAssertEqual(folders.count, 2)
+        XCTAssertTrue(folders[0].isSystem)
+        XCTAssertEqual(folders[0].n, 0)
+        XCTAssertFalse(folders[1].isSystem)
+        XCTAssertEqual(folders[1].n, 5)
+    }
+
+    func testDecodeConfusion() throws {
+        let json = #"[{"expected": "die", "given": "das", "n": 7}, {"expected": "der", "given": "der", "n": 40}]"#
+            .data(using: .utf8)!
+        let entries = try JSONDecoder().decode([ConfusionEntry].self, from: json)
+        XCTAssertEqual(entries.first?.n, 7)
+        XCTAssertEqual(entries.last?.given, "der")
+    }
+
+    func testDecodeRuleProgress() throws {
+        let json = """
+        [{"id": "e_final", "explanation": "Vielsilbige Wörter auf -e sind oft feminin: die Lampe",
+          "total": 1046, "answers": 15, "ok": 13}]
+        """.data(using: .utf8)!
+        let rules = try JSONDecoder().decode([RuleProgress].self, from: json)
+        XCTAssertEqual(rules.first?.shortTitle, "Vielsilbige Wörter auf -e sind oft feminin")
+        XCTAssertEqual(rules.first?.accuracy ?? -1, 13.0 / 15.0, accuracy: 0.001)
+    }
 }
