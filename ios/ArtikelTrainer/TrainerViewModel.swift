@@ -32,6 +32,9 @@ final class TrainerViewModel {
 
     private var promptShownAt: Date?
     private var toastTask: Task<Void, Never>?
+    /// Guards session operations (start/next/answer) against overlapping
+    /// taps, which could otherwise race and cancel each other's requests.
+    private var sessionInFlight = false
 
     init(client: APIClient = APIClient()) {
         self.client = client
@@ -117,6 +120,9 @@ final class TrainerViewModel {
     // MARK: - Session flow
 
     func startSession(mode: String = "mixed", folderID: Int? = nil) async {
+        guard !sessionInFlight else { return }
+        sessionInFlight = true
+        defer { sessionInFlight = false }
         isLoading = true
         defer { isLoading = false }
         do {
@@ -129,7 +135,7 @@ final class TrainerViewModel {
             sessionID = id
             finishResult = nil
             feedback = nil
-            await loadNext()
+            await loadNextLocked()
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -137,6 +143,13 @@ final class TrainerViewModel {
     }
 
     func loadNext() async {
+        guard !sessionInFlight else { return }
+        sessionInFlight = true
+        defer { sessionInFlight = false }
+        await loadNextLocked()
+    }
+
+    private func loadNextLocked() async {
         guard let id = sessionID else { return }
         do {
             let p = try await client.next(sessionID: id)
@@ -156,7 +169,9 @@ final class TrainerViewModel {
     }
 
     func submitAnswer(_ given: String) async {
-        guard let id = sessionID, prompt != nil, feedback == nil else { return }
+        guard !sessionInFlight, let id = sessionID, prompt != nil, feedback == nil else { return }
+        sessionInFlight = true
+        defer { sessionInFlight = false }
         let ms = promptShownAt.map { Int(Date().timeIntervalSince($0) * 1000) } ?? 0
         do {
             let fb = try await client.answer(sessionID: id, given: given, ms: ms)

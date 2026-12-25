@@ -7,6 +7,14 @@ struct SessionView: View {
     var body: some View {
         if let prompt = model.prompt {
             VStack(spacing: 24) {
+                if let error = model.errorMessage {
+                    Label(error, systemImage: "wifi.exclamationmark")
+                        .padding()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                        .foregroundStyle(.red)
+                }
+
                 ProgressView(value: Double(prompt.pos), total: Double(prompt.total))
                     .padding(.horizontal)
 

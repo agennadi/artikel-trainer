@@ -157,13 +157,38 @@ final class APIClient {
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await session.data(for: req)
-        } catch {
-            throw APIError.transport(error)
+        // Retry transient transport failures once (cancelled tasks, dropped
+        // connections) instead of surfacing "Connection failed: cancelled".
+        var lastError: Error?
+        for attempt in 0..<2 {
+            do {
+                let (data, response) = try await session.data(for: req)
+                return try decode(data, response, path: components.path)
+            } catch let error as APIError {
+                throw error  // HTTP/decode errors are not transient
+            } catch let error as URLError where Self.isTransient(error) && attempt == 0 {
+                lastError = error
+                try? await Task.sleep(for: .milliseconds(400))
+                continue
+            } catch {
+                throw APIError.transport(error)
+            }
         }
+        throw APIError.transport(lastError ?? URLError(.unknown))
+    }
+
+    private static func isTransient(_ error: URLError) -> Bool {
+        switch error.code {
+        case .cancelled, .timedOut, .networkConnectionLost,
+             .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed,
+             .badServerResponse:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func decode<T: Decodable>(_ data: Data, _ response: URLResponse, path: String) throws -> T {
         guard let http = response as? HTTPURLResponse else { throw APIError.transport(URLError(.badServerResponse)) }
         let bodyText = String(data: data, encoding: .utf8) ?? ""
         guard (200..<300).contains(http.statusCode) else {
@@ -175,7 +200,7 @@ final class APIClient {
         do {
             return try JSONDecoder().decode(T.self, from: data)
         } catch {
-            throw APIError.decoding(error, path: components.path, body: bodyText)
+            throw APIError.decoding(error, path: path, body: bodyText)
         }
     }
 }
