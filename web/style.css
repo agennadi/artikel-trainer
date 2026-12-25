@@ -56,6 +56,9 @@ input[type="text"], input[type="number"], select {
 label { display: block; margin: 14px 0; }
 label select, label input { margin-left: 10px; }
 .run-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+#timer-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+#timer-bar { height: 8px; border-radius: 4px; background: #2e9e5b; transition: width 0.1s linear; flex: 1; }
+#timer-wrap.hidden { display: none; }
 h2 { font-size: 17px; margin: 0 0 8px; }
 h3 { font-size: 15px; margin: 0 0 10px; }
 

@@ -317,6 +317,11 @@ class Handler(BaseHTTPRequestHandler):
         if m == "POST" and path == "/api/sessions":
             body = self._json() or {}
             mode = body.get("mode", "mixed")
+            if mode == "timed":
+                tier = body.get("tier", "standard")
+                if tier not in ("relaxed", "standard", "challenge"):
+                    raise ValueError("unknown timed tier")
+                mode = f"timed:{tier}"
             st = get_user_state(con, uid)
             size = int(body.get("size") or prefs_of(st).get("session_size") or 10)
             folder_id = body.get("folder_id")
@@ -361,13 +366,14 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"done": True})
                 word = con.execute("SELECT * FROM words WHERE id=?", (queue[pos],)).fetchone()
                 prompt = build_prompt(con, word, st["band"], pos, prefs)
-                given = norm_article(body.get("given"))
-                correct = given == prompt["expected"]
+                timed_out = bool(body.get("timed_out"))
+                given = None if timed_out else norm_article(body.get("given"))
+                correct = (not timed_out) and given == prompt["expected"]
                 ms = int(body.get("ms") or 0)
                 con.execute(
-                    """INSERT INTO answers(user_id, word_id, given_article, correct, ms, ts, session_id)
-                       VALUES(?,?,?,?,?,?,?)""",
-                    (uid, word["id"], given, 1 if correct else 0, ms, now_iso(), sid))
+                    """INSERT INTO answers(user_id, word_id, given_article, correct, ms, ts, session_id, timed_out)
+                       VALUES(?,?,?,?,?,?,?,?)""",
+                    (uid, word["id"], given, 1 if correct else 0, ms, now_iso(), sid, 1 if timed_out else 0))
                 touch_card(con, word["id"], correct, uid)
                 fid = ensure_error_folder(con, uid)
                 if not correct:  # wrong -> (re)enter redemption phase: stage 0, appears until right
@@ -407,7 +413,8 @@ class Handler(BaseHTTPRequestHandler):
             if action == "/finish" and m == "POST":
                 if not sess["ended"]:
                     con.execute("UPDATE sessions SET ended=? WHERE id=?", (now_iso(), sid))
-                row = con.execute("""SELECT COUNT(*) AS total, SUM(correct) AS right_n
+                row = con.execute("""SELECT COUNT(*) AS total, SUM(correct) AS right_n,
+                                            SUM(timed_out) AS timeouts
                                      FROM answers WHERE session_id=?""", (sid,)).fetchone()
                 total = row["total"] or 0
                 right = row["right_n"] or 0
@@ -415,7 +422,7 @@ class Handler(BaseHTTPRequestHandler):
                 con.commit()
                 return self._send(200, {"done": True, "band_change": band_change,
                                         "right": right, "total": total,
-                                        "wrong": total - right})
+                                        "wrong": total - right, "timeouts": row["timeouts"] or 0})
 
         # ---- words
         if m == "GET" and path == "/api/words":

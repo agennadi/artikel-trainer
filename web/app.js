@@ -6,9 +6,45 @@ const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
 const state = {
   meta: null, band: "B1", prefs: { session_size: 10 },
-  session: null,      // {sid, card, t0}
+  session: null,      // {sid, card, t0, tier, limit}
   folders: [], openFolder: null,
 };
+
+const TIER_SECONDS = { relaxed: 0, standard: 30, challenge: 15 };
+let timerInt = null;
+
+function stopTimer() {
+  if (timerInt) { clearInterval(timerInt); timerInt = null; }
+  $("#timer-wrap").classList.add("hidden");
+}
+
+function startTimer(limitSec) {
+  stopTimer();
+  if (!limitSec) return;
+  $("#timer-wrap").classList.remove("hidden");
+  const t0 = Date.now();
+  const tick = () => {
+    const left = limitSec - (Date.now() - t0) / 1000;
+    if (left <= 0) {
+      stopTimer();
+      onTimeout();
+      return;
+    }
+    const pct = (left / limitSec) * 100;
+    const bar = $("#timer-bar");
+    bar.style.width = pct + "%";
+    bar.style.background = pct > 50 ? "#2e9e5b" : pct > 25 ? "#e0a800" : "#d9534f";
+    $("#timer-label").textContent = Math.ceil(left) + " s";
+  };
+  tick();
+  timerInt = setInterval(tick, 100);
+}
+
+function onTimeout() {
+  const s = state.session;
+  if (!s || !s.card || s.answered) return;
+  submitAnswer(null, true);
+}
 
 /* Anonymous per-device identity: a random UUID kept in localStorage,
    sent as X-User-Id on every request. No sign-up; data is per browser. */
@@ -68,13 +104,17 @@ $$(".tab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.ta
 
 /* ---------------------------------------------------------------- trainer */
 async function startSession(opts = {}) {
+  stopTimer();
+  const mode = opts.mode || $("#mode-select").value;
+  const tier = mode === "timed" ? $("#tier-select").value : null;
   try {
     const r = await api("/api/sessions", {
       method: "POST",
-      body: { mode: opts.mode || "mixed", folder_id: opts.folder_id || null, size: opts.size },
+      body: { mode, tier, folder_id: opts.folder_id || null, size: opts.size },
     });
     if (!r.session_id) { toast(r.message || "Keine Wörter"); return; }
-    state.session = { sid: r.session_id, card: null, t0: 0 };
+    state.session = { sid: r.session_id, card: null, t0: 0,
+                      tier, limit: TIER_SECONDS[tier] || 0 };
     $("#session-summary").classList.add("hidden");
     $("#trainer-start").classList.add("hidden");
     $("#trainer-run").classList.remove("hidden");
@@ -82,8 +122,13 @@ async function startSession(opts = {}) {
   } catch (e) { toast("Fehler: " + e.message); }
 }
 
+$("#mode-select").addEventListener("change", (e) => {
+  $("#tier-wrap").classList.toggle("hidden", e.target.value !== "timed");
+});
+
 function handleStaleSession(e) {
   if (!(e && e.data && e.data.stale)) return false;
+  stopTimer();
   state.session = null;
   $("#trainer-run").classList.add("hidden");
   $("#trainer-start").classList.remove("hidden");
@@ -109,6 +154,7 @@ async function loadNext() {
   $("#btn-next").classList.add("hidden");
   $("#btn-star").classList.remove("hidden");
   renderCard(r);
+  startTimer(s.limit);
 }
 
 function renderCard(card) {
@@ -132,15 +178,16 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-async function submitAnswer(given) {
+async function submitAnswer(given, timedOut = false) {
   const s = state.session;
   if (!s || !s.card || s.answered) return;
   s.answered = true;
-  const ms = Date.now() - s.t0;
+  stopTimer();
+  const ms = timedOut ? s.limit * 1000 : Date.now() - s.t0;
   let r;
   try {
     r = await api(`/api/sessions/${s.sid}/answer`, {
-      method: "POST", body: { word_id: s.card.word_id, given, ms },
+      method: "POST", body: { word_id: s.card.word_id, given, ms, timed_out: timedOut },
     });
   } catch (e) {
     if (handleStaleSession(e)) return;
@@ -149,7 +196,7 @@ async function submitAnswer(given) {
   const fb = $("#feedback");
   fb.classList.remove("hidden", "ok", "bad");
   fb.classList.add(r.correct ? "ok" : "bad");
-  let html = `<div class="fb-verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "✓ Richtig" : "✗ Falsch"}</div>`;
+  let html = `<div class="fb-verdict ${r.correct ? "ok" : "bad"}">${timedOut ? "⏱ Zeit um!" : r.correct ? "✓ Richtig" : "✗ Falsch"}</div>`;
   html += `<div class="fb-answer">${r.expected} ${escapeHtml(r.lemma)}</div>`;
   if (r.explanation) html += `<div class="fb-expl">📐 ${escapeHtml(r.explanation)}</div>`;
   if (r.full_sentence) html += `<div class="fb-sentence">${renderBlank2(r.full_sentence)} — ${escapeHtml(r.gloss_ru || "")}</div>`;
@@ -174,6 +221,7 @@ $("#btn-start").addEventListener("click", () => startSession());
 $("#btn-finish").addEventListener("click", () => finishSession());
 
 async function finishSession() {
+  stopTimer();
   const s = state.session;
   state.session = null;
   $("#trainer-run").classList.add("hidden");
@@ -184,6 +232,7 @@ async function finishSession() {
     if (r.total) {
       const el = $("#session-summary");
       el.innerHTML = `Session beendet: <b>${r.right} von ${r.total} richtig</b>` +
+        (r.timeouts ? `<div class="small muted" style="margin-top:6px">⏱ ${r.timeouts}× Zeit um.</div>` : "") +
         (r.wrong ? `<div class="small muted" style="margin-top:6px">${r.wrong} Fehler im Ordner «Fehler» — ` +
           `wird in der nächsten Session automatisch wiederholt.</div>` : "");
       el.classList.remove("hidden");

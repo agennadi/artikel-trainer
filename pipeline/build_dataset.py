@@ -55,7 +55,8 @@ CREATE TABLE cards(
 );
 CREATE TABLE answers(
   id INTEGER PRIMARY KEY, user_id TEXT, word_id INTEGER,
-  given_article TEXT, correct INTEGER, ms INTEGER, ts TEXT, session_id INTEGER
+  given_article TEXT, correct INTEGER, ms INTEGER, ts TEXT, session_id INTEGER,
+  timed_out INTEGER DEFAULT 0
 );
 CREATE TABLE sessions(
   id INTEGER PRIMARY KEY, user_id TEXT, started TEXT, ended TEXT,

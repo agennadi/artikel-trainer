@@ -23,6 +23,21 @@
     <div id="trainer-start" class="card center">
       <p class="muted" id="trainer-desc">Neue Wörter auf deinem Niveau + Wiederholungen nach Intervallprinzip.</p>
       <div id="session-summary" class="summary hidden"></div>
+      <div class="row center">
+        <label>Modus
+          <select id="mode-select">
+            <option value="mixed">Standard</option>
+            <option value="timed">Gegen die Uhr</option>
+          </select>
+        </label>
+        <label id="tier-wrap" class="hidden">Tempo
+          <select id="tier-select">
+            <option value="relaxed">Entspannt (kein Timer)</option>
+            <option value="standard" selected>Standard (30 s)</option>
+            <option value="challenge">Herausforderung (15 s)</option>
+          </select>
+        </label>
+      </div>
       <button id="btn-start" class="primary big">Session starten</button>
       <p class="muted small">Niveau: <b id="band-label">—</b></p>
     </div>
@@ -30,6 +45,10 @@
       <div class="run-head">
         <span id="progress" class="muted">0/10</span>
         <button id="btn-finish" class="ghost small">Beenden</button>
+      </div>
+      <div id="timer-wrap" class="hidden">
+        <div id="timer-bar"></div>
+        <span id="timer-label" class="muted small"></span>
       </div>
       <div id="prompt-area"></div>
       <div id="answer-area"></div>
